@@ -262,7 +262,7 @@ body.vide main{margin-top:0;padding-top:18vh}
 
 <div class="tabs" id="tabs"><a class="on" data-f="all"><svg viewBox="0 0 24 24"><use href="#home"/></svg>Accueil</a><a data-f="Film"><svg viewBox="0 0 24 24"><use href="#film"/></svg>Films</a><a data-f="Série"><svg viewBox="0 0 24 24"><use href="#tv"/></svg>Séries</a><a data-f="list"><svg viewBox="0 0 24 24"><use href="#mark"/></svg>Ma liste</a></div>
 <main id="rows"></main>
-<footer>Lumio v12</footer>
+<footer>Lumio v13</footer>
 <div class="ov" id="ov"><div class="md" id="md"></div></div>
 <div id="watch"></div>
 <div class="toast" id="toast"></div>
@@ -524,13 +524,13 @@ function auto(){clearInterval(timer);timer=setInterval(()=>{if(heroItems().lengt
 /* LECTEUR */
 /* PROTECTION (un seul réglage pour tous) : "b" = bouclier, "n" = aucune, "s" = stricte.
    Pour changer un site précis : MODE_HOST={"vidmoly.live":"n"} */
-const MODE="p",MODE_HOST=LS.g("lumio_mode",{});
+const MODE="p",MODE_HOST=Object.assign({"bysedikamoum.com":"d"},LS.g("lumio_mode",{}));
 const pname=h=>{const n=h.replace(/^(www|video|embed)\./,"").split(".")[0]||h;return n[0].toUpperCase()+n.slice(1)};
 const prox=u=>location.protocol.startsWith("http")?"/api/p?u="+encodeURIComponent(u):u;
 function player(url,mode){
  if(!url)return `<div class="ph"><div><b>Aucune vidéo liée</b></div></div>`;
  if(/\.(mp4|webm|m3u8)(\?|$)/i.test(url))return `<video src="${url}" controls autoplay></video>`;
- return `<iframe id="pf" data-u="${url}" src="${mode==="d"?url:prox(url)}" allowfullscreen allow="autoplay; fullscreen; picture-in-picture; encrypted-media" referrerpolicy="origin" ${mode==="s"?'sandbox="allow-scripts allow-same-origin allow-presentation allow-forms"':""}></iframe>`;
+ return `<iframe id="pf" data-u="${url}" src="${mode==="d"?url:prox(url)}" allowfullscreen allow="autoplay; fullscreen; picture-in-picture; encrypted-media" referrerpolicy="origin" ${mode!=="d"?'sandbox="allow-scripts allow-same-origin allow-presentation allow-forms"':""}></iframe>`;
 }
 function openV(id,epI,srcI){
  const v=lib.find(x=>x.id===id);if(!v)return;
@@ -602,7 +602,7 @@ document.addEventListener("click",e=>{
  if(t.closest("[data-imp]")){$("#csv").click();return}
  if(t.closest("[data-add]")){form();return}
  const d=t.closest("[data-del]");if(d){if(confirm("Supprimer cette vidéo de ta bibliothèque ?")){const dv=lib.find(c=>c.id===d.dataset.del);if(dv){const x=LS.g("lumio_del",[]);x.push(norm(dv.t));LS.s("lumio_del",x)}lib=lib.filter(c=>c.id!==d.dataset.del);save();closeM();hero();toast("Supprimée")}return}
- const cp=t.closest("[data-compat]");if(cp){const h=cp.dataset.compat;if(MODE_HOST[h]==="d")delete MODE_HOST[h];else MODE_HOST[h]="d";LS.s("lumio_mode",MODE_HOST);toast(MODE_HOST[h]?"Lecteur direct":"Anti-pub réactivé");openV(cur.id,cur.epI,cur.srcI);return}
+ const cp=t.closest("[data-compat]");if(cp){const h=cp.dataset.compat;MODE_HOST[h]=MODE_HOST[h]==="d"?"p":"d";LS.s("lumio_mode",MODE_HOST);toast(MODE_HOST[h]==="d"?"Lecteur direct":"Anti-pub activé");openV(cur.id,cur.epI,cur.srcI);return}
  const shd=t.closest("[data-shield]");if(shd){shd.remove();return}
  
  const sr=t.closest("[data-src]");if(sr){LS.s("lumio_pref",sr.dataset.h);openV(cur.id,cur.epI,+sr.dataset.src);return}
