@@ -252,10 +252,6 @@ body.vide main{margin-top:0;padding-top:18vh}
  </div>
  <div class="sp"></div>
  <div class="search"><svg viewBox="0 0 24 24"><use href="#search"/></svg><input id="q" placeholder="Rechercher un titre"></div>
- <button class="pill" id="imp"><svg viewBox="0 0 24 24"><use href="#up"/></svg><span>Importer TXT</span></button>
- <input type="file" id="csv" accept=".csv,.txt,text/csv" style="display:none">
- <button class="pill main" id="add"><svg viewBox="0 0 24 24"><use href="#plus"/></svg><span>Ajouter</span></button>
- <div class="mw"><button class="ib" id="more" title="Plus"><svg viewBox="0 0 24 24"><use href="#ellipsis"/></svg></button><div class="menu" id="menu"><button id="clr"><svg viewBox="0 0 24 24"><use href="#trash"/></svg>Vider la bibliothèque</button></div></div>
 </nav>
 
 <section class="hero" id="hero">
@@ -379,7 +375,7 @@ function buildFromCSV(text){
    addSrcs(eps.get(key).srcs,[mkSrc(x.url,x.l)]);
   });
   const list=[...eps.values()];
-  const v={id:"i"+Date.now().toString(36)+(i++),t:g.t,cat:g.cat||"Importées",y:new Date().getFullYear(),age:"Tous",d:"",img:g.img};
+  const v={id:"i"+[...norm(g.t)].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7).toString(36),t:g.t,cat:g.cat||"Importées",y:new Date().getFullYear(),age:"Tous",d:"",img:g.img};
   if(list.length===1&&list[0].k==="main"){v.type="Film";v.srcs=list[0].srcs}
   else{v.type="Série";v.eps=list;sortEps(v)}
   out.push(v);
@@ -388,9 +384,9 @@ function buildFromCSV(text){
 }
 /*END LOGIC*/
 
-let lib=dedupe(LS.g("lumio_custom",[]).map(mig)),list=LS.g("lumio_list",[]),hist=LS.g("lumio_hist",[]);
+let lib=[],loaded=false,list=LS.g("lumio_list",[]),hist=LS.g("lumio_hist",[]);
 let filter="all",query="",cat=null,lim=60,hi=0,timer,cur=null;
-const save=()=>LS.s("lumio_custom",lib);
+const save=()=>{};
 const toast=m=>{const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("on"),2600)};
 function addVideos(vs){
  let n=0;
@@ -480,7 +476,7 @@ function filtered(){
 function render(){
  const main=$("#rows");
  document.body.classList.toggle("vide",!lib.length);
- if(!lib.length){main.innerHTML=`<div class="empty"><h3>Ta bibliothèque est vide</h3>Importe ton fichier TXT avec le bouton en haut, ou ajoute une vidéo à la main.<div class="btns" style="justify-content:center;margin-top:22px"><button class="btn p" data-imp>${ic("up")} Importer un TXT</button><button class="btn s" data-add>${ic("plus")} Ajouter une vidéo</button></div></div>`;return}
+ if(!lib.length){main.innerHTML=`<div class="empty"><h3>${loaded?"Aucun lien pour le moment":"Chargement…"}</h3>${loaded?"Ajoute tes lignes dans le fichier liens.txt sur GitHub, puis recharge la page.":""}</div>`;return}
  const items=filtered();
  if(cat){const g=cat.startsWith("g:");main.innerHTML=gridView(g?(FR[cat.slice(2)]||cat.slice(2)):cat,items.filter(v=>g?genresOf(v).includes(cat.slice(2)):v.cat===cat),true);return}
  if(query||filter!=="all"){
@@ -509,8 +505,7 @@ function hero(){
   hp.style.display="none";
   $("#hbg").style.background="radial-gradient(70% 70% at 15% 20%,#8b6cff88,transparent 60%),radial-gradient(60% 70% at 85% 80%,#27d6e855,transparent 60%),#0b0c14";
   $("#hbig").textContent="L";$("#dots").innerHTML="";
-  hc.innerHTML=`<div class="tag">Bienvenue</div><h1>Ton cinéma, ta bibliothèque.</h1><p>Importe tes liens vidéo et retrouve-les ici, rangés par séries, épisodes et lecteurs.</p>
-  <div class="btns"><button class="btn p" data-imp>${ic("up")} Importer un TXT</button><button class="btn s" data-add>${ic("plus")} Ajouter une vidéo</button></div>`;return;
+  hc.innerHTML=`<div class="tag">Bienvenue</div><h1>Ton cinéma, ta bibliothèque.</h1><p>${loaded?"Ajoute tes liens dans liens.txt sur GitHub.":"Chargement…"}</p>`;return;
  }
  const v=f[hi%f.length],bn=bannerOf(v),im=imgOf(v);
  $("#hbg").style.background=bn?`center/cover url("${bn}")`:mesh(v);
@@ -561,7 +556,7 @@ function openV(id,epI,srcI){
  const g=genresOf(v).slice(0,4).map(x=>FR[x]||x),d=descOf(v);
  $("#watch").innerHTML=`<div class="wh"><button class="wb" data-close title="Retour">${ic("back")}</button>
   <div class="wt"><b>${v.t}</b><span>${label||v.type}</span></div><div class="sp"></div>
-  <button class="wb" data-del="${v.id}" title="Supprimer">${ic("trash")}</button></div>
+</div>
  <div class="wm"><div class="wl">
   <div class="wp">${player(sr&&sr.url,mode)}${mode==="b"&&sr&&sr.url?`<div class="shield" data-shield><div class="sh-b">${ic("play")}</div><span>Clique ici pour afficher le lecteur</span></div>`:""}</div>
   <div class="wc">
@@ -599,8 +594,6 @@ function form(){
 function setF(f){filter=f;query="";cat=null;lim=60;$("#q").value="";$$(".links a,.tabs a").forEach(x=>x.classList.toggle("on",x.dataset.f===f));render();scrollTo({top:0})}
 document.addEventListener("click",e=>{
  const t=e.target;
- if(t.closest("#more")){$("#menu").classList.toggle("on");return}
- if(!t.closest(".mw"))$("#menu").classList.remove("on");
  const l=t.closest("[data-l]");
  if(l){e.stopPropagation();const id=l.dataset.l;list=list.includes(id)?list.filter(x=>x!==id):[...list,id];LS.s("lumio_list",list);
   toast(list.includes(id)?"Ajouté à ta liste":"Retiré de ta liste");
@@ -626,25 +619,17 @@ document.addEventListener("click",e=>{
  const n=t.closest(".links a,.tabs a");if(n){setF(n.dataset.f);return}
  const go=t.closest("[data-go]");if(go){setF(go.dataset.go)}
 });
-$("#add").onclick=form;
-$("#imp").onclick=()=>$("#csv").click();
-$("#csv").onchange=ev=>{const f=ev.target.files[0];if(!f)return;const rd=new FileReader();
- rd.onload=()=>{const r=buildFromCSV(rd.result);ev.target.value="";if(r.err)return toast(r.err);
-  const before=lib.length,n=addVideos(r.out);render();hero();toast(n+" liens ajoutés · "+(lib.length-before)+" nouveaux titres"+(r.skipped?" · "+r.skipped+" lignes sans lien ignorées":""))};rd.readAsText(f)};
-$("#clr").onclick=()=>{$("#menu").classList.remove("on");if(lib.length&&confirm("Vider toute la bibliothèque ? (tes liens du TXT seront à réimporter)")){lib=[];list=[];hist=[];save();LS.s("lumio_list",[]);LS.s("lumio_hist",[]);LS.s("lumio_del",[]);render();hero();toast("Bibliothèque vidée")}};
 $("#q").oninput=ev=>{query=ev.target.value.trim();cat=null;lim=60;render()};
 addEventListener("keydown",ev=>{if(ev.key==="Escape")closeM();
  if(cur&&$("#watch").classList.contains("on")&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){const v=lib.find(x=>x.id===cur.id);if(v&&v.eps){if(ev.key==="ArrowRight"&&cur.epI<v.eps.length-1)openV(cur.id,cur.epI+1);if(ev.key==="ArrowLeft"&&cur.epI>0)openV(cur.id,cur.epI-1)}}});
 addEventListener("scroll",()=>$("#nav").classList.toggle("solid",scrollY>40));
 save();render();hero();auto();
 async function liensAuto(){
- try{const r=await fetch("liens.txt?v="+Date.now(),{cache:"no-store"});if(!r.ok)return;
-  const t=await r.text();if(!t.trim()||/^\s*</.test(t))return;
-  const b=buildFromCSV(t);if(b.err||!b.out)return;
-  const del=LS.g("lumio_del",[]);
-  const n=addVideos(b.out.filter(v=>!del.includes(norm(v.t))));
-  if(n){render();hero();toast(n+" nouveau"+(n>1?"x":"")+" lien"+(n>1?"s":"")+" depuis liens.txt")}
+ try{const r=await fetch("liens.txt?v="+Date.now(),{cache:"no-store"});
+  const t=r.ok?await r.text():"";
+  if(t.trim()&&!/^\s*</.test(t)){const b=buildFromCSV(t);if(b.out)lib=dedupe(b.out)}
  }catch(e){}
+ loaded=true;render();hero();queueMeta();
 }
 liensAuto();
 </script>
