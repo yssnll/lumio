@@ -1,11 +1,14 @@
 // Proxy anti-pub : récupère la page du lecteur, y injecte un faux window.open, puis la renvoie.
-const INJECT = `<script>(function(){
+const inject = u => `<script>(function(){
 var f={closed:false,focus(){},blur(){},close(){this.closed=true},postMessage(){},location:{href:"",assign(){},replace(){}},document:{write(){},close(){}}};
 function no(){return f}
 try{Object.defineProperty(window,"open",{value:no,writable:false,configurable:false})}catch(e){window.open=no}
+try{Object.defineProperty(window,"frameElement",{get:function(){return null}})}catch(e){}
+try{history.replaceState(null,"",${JSON.stringify(u.pathname + u.search)})}catch(e){}
 function ext(t){return t&&t!=="_self"}
 try{var c=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(ext(this.target))return;return c.apply(this,arguments)};
-var S=HTMLFormElement.prototype.submit;HTMLFormElement.prototype.submit=function(){if(ext(this.target))return;return S.apply(this,arguments)}}catch(e){}
+var S=HTMLFormElement.prototype.submit;HTMLFormElement.prototype.submit=function(){if(ext(this.target))return;return S.apply(this,arguments)};
+var D=EventTarget.prototype.dispatchEvent;EventTarget.prototype.dispatchEvent=function(e){if(e&&e.type==="click"&&this.tagName==="A"&&ext(this.target))return false;return D.apply(this,arguments)}}catch(e){}
 document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[target],area[target]");if(a&&ext(a.target)){e.preventDefault();e.stopImmediatePropagation()}},true);
 document.addEventListener("submit",function(e){if(ext(e.target.target))e.preventDefault()},true);
 })();</script>`;
@@ -21,7 +24,7 @@ module.exports = async (req, res) => {
     const ct = r.headers.get("content-type") || "";
     if (!/text\/html/i.test(ct)) { res.redirect(302, u.href); return; }
     let html = await r.text();
-    const tag = `<base href="${r.url}">` + INJECT;
+    const tag = `<base href="${r.url}">` + inject(u);
     html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, m => m + tag) : tag + html;
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     res.setHeader("Cache-Control", "no-store");
