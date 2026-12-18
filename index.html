@@ -201,7 +201,7 @@ footer{text-align:center;color:#555a70;font-size:12.5px;padding:30px}
  </div>
  <div class="sp"></div>
  <div class="search"><svg viewBox="0 0 24 24"><use href="#search"/></svg><input id="q" placeholder="Rechercher un titre"></div>
- <button class="pill" id="imp"><svg viewBox="0 0 24 24"><use href="#up"/></svg><span>Importer CSV</span></button>
+ <button class="pill" id="imp"><svg viewBox="0 0 24 24"><use href="#up"/></svg><span>Importer TXT</span></button>
  <input type="file" id="csv" accept=".csv,.txt,text/csv" style="display:none">
  <button class="pill main" id="add"><svg viewBox="0 0 24 24"><use href="#plus"/></svg><span>Ajouter</span></button>
  <button class="ib" id="clr" title="Vider la bibliothèque"><svg viewBox="0 0 24 24"><use href="#trash"/></svg></button>
@@ -276,14 +276,26 @@ function splitTitle(t){
  if(m&&m[1])return{t:m[1].trim(),s:1,e:+m[2]};
  return{t:t.trim()};
 }
+function pipeToCsv(t){
+ const L=t.replace(/^\uFEFF/,"").split(/\r?\n/).filter(x=>x.trim());
+ if(!L.some(x=>x.includes("|")&&/https?:\/\//i.test(x)))return t;
+ const q=s=>'"'+s.replace(/"/g,'""')+'"';
+ return ["titre;saison;episode;lecteur;lien"].concat(L.map(x=>{
+  const p=x.split("|").map(s=>s.trim());
+  const u=p.find(s=>/^https?:\/\//i.test(s));if(!u)return null;
+  const rest=p.filter(s=>s!==u),t0=rest.shift()||"";
+  const sa=rest.find(s=>/saison|season/i.test(s))||"",ep=rest.find(s=>/[ée]p/i.test(s)&&!/saison|season/i.test(s))||"";
+  const lec=rest.find(s=>s&&s!==sa&&s!==ep)||"";
+  return [t0,sa,ep,lec,u].map(q).join(";")}).filter(Boolean)).join("\n");
+}
 function buildFromCSV(text){
- const rows=parseCSV(text);if(!rows.length)return{err:"Fichier vide"};
+ const rows=parseCSV(pipeToCsv(text));if(!rows.length)return{err:"Fichier vide"};
  let head=null;if(!rows[0].some(isUrl))head=rows.shift().map(s=>s.trim().toLowerCase());
  const col=re=>head?head.findIndex(h=>re.test(h)):-1;
  const cT=col(/titre|title|nom|name|anime|s[ée]rie|film/),cE=col(/[ée]pisode|^ep|num/),cS=col(/saison|season/),cC=col(/cat|genre/),cI=col(/image|img|poster|affiche/),cL=col(/langue|lang|version/),cR=col(/lecteur|player/),cV=col(/video_?id|^id$/),cD=col(/domaine|domain|host|site/);
  let cU=col(/url|lien|link|embed|src/);
  if(cU<0)cU=rows[0].findIndex(isUrl);
- if(cU<0)return{err:"Aucun lien trouvé dans le CSV"};
+ if(cU<0)return{err:"Aucun lien trouvé dans le fichier"};
  const groups=new Map();let k=0,skipped=0;
  const cell=(r,c)=>c>=0?(r[c]||"").trim():"";
  rows.forEach(r=>{
@@ -413,7 +425,7 @@ function filtered(){
 function render(){
  const main=$("#rows");
  document.body.classList.toggle("empty",!lib.length);
- if(!lib.length){main.innerHTML=`<div class="empty"><h3>Ta bibliothèque est vide</h3>Importe ton fichier CSV avec le bouton en haut, ou ajoute une vidéo à la main.<div class="btns" style="justify-content:center;margin-top:22px"><button class="btn p" data-imp>${ic("up")} Importer un CSV</button><button class="btn s" data-add>${ic("plus")} Ajouter une vidéo</button></div></div>`;return}
+ if(!lib.length){main.innerHTML=`<div class="empty"><h3>Ta bibliothèque est vide</h3>Importe ton fichier TXT avec le bouton en haut, ou ajoute une vidéo à la main.<div class="btns" style="justify-content:center;margin-top:22px"><button class="btn p" data-imp>${ic("up")} Importer un TXT</button><button class="btn s" data-add>${ic("plus")} Ajouter une vidéo</button></div></div>`;return}
  const items=filtered();
  if(cat){const g=cat.startsWith("g:");main.innerHTML=gridView(g?(FR[cat.slice(2)]||cat.slice(2)):cat,items.filter(v=>g?genresOf(v).includes(cat.slice(2)):v.cat===cat),true);return}
  if(query||filter!=="all"){
@@ -445,7 +457,7 @@ function hero(){
   $("#hbg").style.background="radial-gradient(70% 70% at 15% 20%,#8b6cff88,transparent 60%),radial-gradient(60% 70% at 85% 80%,#27d6e855,transparent 60%),#0b0c14";
   $("#hbig").textContent="L";$("#dots").innerHTML="";
   hc.innerHTML=`<div class="tag">Bienvenue</div><h1>Ton cinéma, ta bibliothèque.</h1><p>Importe tes liens vidéo et retrouve-les ici, rangés par séries, épisodes et lecteurs.</p>
-  <div class="btns"><button class="btn p" data-imp>${ic("up")} Importer un CSV</button><button class="btn s" data-add>${ic("plus")} Ajouter une vidéo</button></div>`;return;
+  <div class="btns"><button class="btn p" data-imp>${ic("up")} Importer un TXT</button><button class="btn s" data-add>${ic("plus")} Ajouter une vidéo</button></div>`;return;
  }
  const v=f[hi%f.length],bn=bannerOf(v),im=imgOf(v);
  $("#hbg").style.background=bn?`center/cover url("${bn}")`:mesh(v);
@@ -566,7 +578,7 @@ $("#imp").onclick=()=>$("#csv").click();
 $("#csv").onchange=ev=>{const f=ev.target.files[0];if(!f)return;const rd=new FileReader();
  rd.onload=()=>{const r=buildFromCSV(rd.result);ev.target.value="";if(r.err)return toast(r.err);
   const before=lib.length,n=addVideos(r.out);render();hero();toast(n+" liens ajoutés · "+(lib.length-before)+" nouveaux titres"+(r.skipped?" · "+r.skipped+" lignes sans lien ignorées":""))};rd.readAsText(f)};
-$("#clr").onclick=()=>{if(lib.length&&confirm("Vider toute la bibliothèque ? (tes liens du CSV seront à réimporter)")){lib=[];list=[];hist=[];save();LS.s("lumio_list",[]);LS.s("lumio_hist",[]);render();hero();toast("Bibliothèque vidée")}};
+$("#clr").onclick=()=>{if(lib.length&&confirm("Vider toute la bibliothèque ? (tes liens du TXT seront à réimporter)")){lib=[];list=[];hist=[];save();LS.s("lumio_list",[]);LS.s("lumio_hist",[]);render();hero();toast("Bibliothèque vidée")}};
 $("#q").oninput=ev=>{query=ev.target.value.trim();cat=null;lim=60;render()};
 addEventListener("keydown",ev=>{if(ev.key==="Escape")closeM()});
 addEventListener("scroll",()=>$("#nav").classList.toggle("solid",scrollY>40));
