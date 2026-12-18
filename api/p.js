@@ -1,8 +1,13 @@
 // Proxy anti-pub : récupère la page du lecteur, y injecte un faux window.open, puis la renvoie.
 const INJECT = `<script>(function(){
 var f={closed:false,focus(){},blur(){},close(){this.closed=true},postMessage(){},location:{href:"",assign(){},replace(){}},document:{write(){},close(){}}};
-try{Object.defineProperty(window,"open",{value:function(){return f},writable:false,configurable:false})}catch(e){window.open=function(){return f}}
-document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[target=_blank],a[target=_top]");if(a)e.preventDefault()},true);
+function no(){return f}
+try{Object.defineProperty(window,"open",{value:no,writable:false,configurable:false})}catch(e){window.open=no}
+function ext(t){return t&&t!=="_self"}
+try{var c=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(ext(this.target))return;return c.apply(this,arguments)};
+var S=HTMLFormElement.prototype.submit;HTMLFormElement.prototype.submit=function(){if(ext(this.target))return;return S.apply(this,arguments)}}catch(e){}
+document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[target],area[target]");if(a&&ext(a.target)){e.preventDefault();e.stopImmediatePropagation()}},true);
+document.addEventListener("submit",function(e){if(ext(e.target.target))e.preventDefault()},true);
 })();</script>`;
 const bad = h => /^(localhost|.*\.local|.*\.internal)$/i.test(h) || /^(\d+\.){3}\d+$/.test(h) || h.includes(":") ;
 module.exports = async (req, res) => {
