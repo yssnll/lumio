@@ -464,7 +464,7 @@ function auto(){clearInterval(timer);timer=setInterval(()=>{if(heroItems().lengt
 /* LECTEUR */
 /* PROTECTION (un seul réglage pour tous) : "b" = bouclier, "n" = aucune, "s" = stricte.
    Pour changer un site précis : MODE_HOST={"vidmoly.live":"n"} */
-const MODE="p",MODE_HOST=LS.g("lumio_mode",{});
+const MODE="d",MODE_HOST=LS.g("lumio_mode",{});
 const pname=h=>{const n=h.replace(/^(www|video|embed)\./,"").split(".")[0]||h;return n[0].toUpperCase()+n.slice(1)};
 const prox=u=>location.protocol.startsWith("http")?"/api/p?u="+encodeURIComponent(u):u;
 function player(url,mode){
@@ -506,7 +506,7 @@ function openV(id,epI,srcI){
    ${hasN?`<button data-ep="${epI+1}" data-id="${id}">Suivant ${ic("right")}</button>`:""}
   </div>
   <div class="wc">
-   <div class="sp"></div>${sr&&mode!=="d"?`<button data-compat="${sr.h}">Ça ne charge pas ? Lecteur direct</button>`:""}${sr&&mode==="d"?`<button data-compat="${sr.h}" class="on">Lecteur direct (pubs possibles) : revenir</button>`:""}${sr?`<a href="${sr.url}" target="_blank" rel="noopener noreferrer">Ouvrir à part</a>`:""}</div>
+   <div class="sp"></div>${sr?`<a href="${sr.url}" target="_blank" rel="noopener noreferrer">Ouvrir à part</a>`:""}</div>
   <div class="wi"><h4>${v.t}</h4><div class="chips">${[v.type,...g].map(c=>`<span class="chip">${c}</span>`).join("")}</div>${d?`<p>${d}</p>`:""}</div>
  </div><aside class="wr">${side}</aside></div>`;
  $("#watch").classList.add("on");document.body.style.overflow="hidden";
