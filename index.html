@@ -177,6 +177,9 @@ footer{text-align:center;color:#555a70;font-size:12.5px;padding:30px}
 .seg{display:inline-flex;gap:4px;padding:3px;background:#ffffff0d;border-radius:14px;border:1px solid var(--line)}
 .wc .seg button{border:0;padding:7px 14px;background:none}
 .wc .seg button.on{background:linear-gradient(135deg,var(--a),#6a8dff)}
+/* v11 */
+.pg{position:absolute;left:0;right:0;bottom:0;height:4px;z-index:4;background:#ffffff26}.pg i{display:block;height:100%;background:var(--a);border-radius:0 3px 3px 0}
+.wrow.seen{opacity:.6}.wrow.seen small svg{width:16px;height:16px;color:#7ee2a8}
 /* v10 : confort */
 :root{--mute:#a6abc3}
 .hbig{display:none}
@@ -263,7 +266,7 @@ body.vide main{margin-top:0;padding-top:18vh}
 
 <div class="tabs" id="tabs"><a class="on" data-f="all"><svg viewBox="0 0 24 24"><use href="#home"/></svg>Accueil</a><a data-f="Film"><svg viewBox="0 0 24 24"><use href="#film"/></svg>Films</a><a data-f="Série"><svg viewBox="0 0 24 24"><use href="#tv"/></svg>Séries</a><a data-f="list"><svg viewBox="0 0 24 24"><use href="#mark"/></svg>Ma liste</a></div>
 <main id="rows"></main>
-<footer>Lumio v10</footer>
+<footer>Lumio v11</footer>
 <div class="ov" id="ov"><div class="md" id="md"></div></div>
 <div id="watch"></div>
 <div class="toast" id="toast"></div>
@@ -326,13 +329,13 @@ function splitTitle(t){
  return{t:t.trim()};
 }
 function pipeToCsv(t){
- const L=t.replace(/^\uFEFF/,"").split(/\r?\n/).filter(x=>x.trim());
+ const L=t.replace(/^\uFEFF/,"").split(/\r?\n/).filter(x=>x.trim()&&!/^\s*(#|\/\/)/.test(x));
  if(!L.some(x=>x.includes("|")&&/https?:\/\//i.test(x)))return t;
  const q=s=>'"'+s.replace(/"/g,'""')+'"';
  return ["titre;saison;episode;lecteur;lien"].concat(L.map(x=>{
   const p=x.split("|").map(s=>s.trim());
   const u=p.find(s=>/^https?:\/\//i.test(s));if(!u)return null;
-  const rest=p.filter(s=>s!==u),t0=rest.shift()||"";
+  const rest=p.filter(s=>s!==u&&!/^film$/i.test(s)),t0=rest.shift()||"";
   const sa=rest.find(s=>/saison|season/i.test(s))||"",ep=rest.find(s=>/[ée]p/i.test(s)&&!/saison|season/i.test(s))||"";
   const lec=rest.find(s=>s&&s!==sa&&s!==ep)||"";
   return [t0,sa,ep,lec,u].map(q).join(";")}).filter(Boolean)).join("\n");
@@ -410,6 +413,8 @@ function mesh(v){
 }
 function bg(v){const i=imgOf(v);return i?`center/cover url('${i}')`:mesh(v)}
 const nbEp=v=>v.eps?v.eps.length:0;
+const SEEN=LS.g("lumio_seen",{});
+const seenN=v=>v.eps&&SEEN[v.id]?v.eps.filter(e=>SEEN[v.id].includes(e.k)).length:0;
 const nbSrc=v=>v.eps?new Set(v.eps.flatMap(e=>e.srcs.map(s=>s.h))).size:new Set((v.srcs||[]).map(s=>s.h)).size;
 function card(v){
  const on=list.includes(v.id),im=imgOf(v);
@@ -418,7 +423,8 @@ function card(v){
  <div class="bd">${v.type}</div>
  <div class="pl">${ic("play")}</div>
  <button class="ad ${on?"on":""}" data-l="${v.id}" title="Ma liste">${ic(on?"check":"plus")}</button>
- <div class="in"><b>${v.t}</b><span>${v.type==="Série"?nbEp(v)+" épisode"+(nbEp(v)>1?"s":""):(genresOf(v)[0]?(FR[genresOf(v)[0]]||genresOf(v)[0]):v.cat)}</span></div></div>`;
+ ${seenN(v)?`<div class="pg"><i style="width:${Math.round(100*seenN(v)/nbEp(v))}%"></i></div>`:""}
+ <div class="in"><b>${v.t}</b><span>${v.type==="Série"?(seenN(v)?seenN(v)+"/"+nbEp(v)+" vus":nbEp(v)+" épisode"+(nbEp(v)>1?"s":"")):(genresOf(v)[0]?(FR[genresOf(v)[0]]||genresOf(v)[0]):v.cat)}</span></div></div>`;
 }
 /* AFFICHES AUTO (AniList, gratuit) */
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -543,13 +549,13 @@ function openV(id,epI,srcI){
  const mode=MODE_HOST[sr&&sr.h]||MODE;
  cur={id,epI,srcI};
  hist=[id,...hist.filter(x=>x!==id)].slice(0,20);LS.s("lumio_hist",hist);
- if(ep){const m=LS.g("lumio_ep",{});m[id]=epI;LS.s("lumio_ep",m)}
+ if(ep){const m=LS.g("lumio_ep",{});m[id]=epI;LS.s("lumio_ep",m);const a=SEEN[id]||(SEEN[id]=[]);if(!a.includes(ep.k)){a.push(ep.k);LS.s("lumio_seen",SEEN)}}
  const seasons=v.eps?[...new Set(v.eps.map(e=>e.s))]:[];
  const label=ep?((seasons.length>1?"Saison "+ep.s+" · ":"")+ep.n):"";
  let side="";
  if(v.eps){
   side=`<div class="wr-h">Épisodes · ${v.eps.length}</div>`+(seasons.length>1?`<div class="seas">${seasons.map(s=>`<button class="${s===ep.s?"on":""}" data-seas="${s}" data-id="${id}">Saison ${s}</button>`).join("")}</div>`:"")+
-  `<div class="wlist">${v.eps.map((e,i)=>e.s===ep.s?`<button class="wrow ${i===epI?"on":""}" data-ep="${i}" data-id="${id}"><i>${e.e}</i><span>${e.n}</span><small>${e.srcs.length} lecteur${e.srcs.length>1?"s":""}</small></button>`:"").join("")}</div>`;
+  `<div class="wlist">${v.eps.map((e,i)=>e.s===ep.s?`<button class="wrow ${i===epI?"on":""} ${(SEEN[id]||[]).includes(e.k)&&i!==epI?"seen":""}" data-ep="${i}" data-id="${id}"><i>${e.e}</i><span>${e.n}</span><small>${(SEEN[id]||[]).includes(e.k)&&i!==epI?ic("check"):e.srcs.length+" lecteur"+(e.srcs.length>1?"s":"")}</small></button>`:"").join("")}</div>`;
  }
  const hasP=v.eps&&epI>0,hasN=v.eps&&epI<v.eps.length-1;
  const g=genresOf(v).slice(0,4).map(x=>FR[x]||x),d=descOf(v);
@@ -601,7 +607,7 @@ document.addEventListener("click",e=>{
   render();hero();return}
  if(t.closest("[data-imp]")){$("#csv").click();return}
  if(t.closest("[data-add]")){form();return}
- const d=t.closest("[data-del]");if(d){if(confirm("Supprimer cette vidéo de ta bibliothèque ?")){lib=lib.filter(c=>c.id!==d.dataset.del);save();closeM();hero();toast("Supprimée")}return}
+ const d=t.closest("[data-del]");if(d){if(confirm("Supprimer cette vidéo de ta bibliothèque ?")){const dv=lib.find(c=>c.id===d.dataset.del);if(dv){const x=LS.g("lumio_del",[]);x.push(norm(dv.t));LS.s("lumio_del",x)}lib=lib.filter(c=>c.id!==d.dataset.del);save();closeM();hero();toast("Supprimée")}return}
  const cp=t.closest("[data-compat]");if(cp){const h=cp.dataset.compat;if(MODE_HOST[h]==="d")delete MODE_HOST[h];else MODE_HOST[h]="d";LS.s("lumio_mode",MODE_HOST);toast(MODE_HOST[h]?"Lecteur direct":"Anti-pub réactivé");openV(cur.id,cur.epI,cur.srcI);return}
  const shd=t.closest("[data-shield]");if(shd){shd.remove();return}
  
@@ -625,12 +631,22 @@ $("#imp").onclick=()=>$("#csv").click();
 $("#csv").onchange=ev=>{const f=ev.target.files[0];if(!f)return;const rd=new FileReader();
  rd.onload=()=>{const r=buildFromCSV(rd.result);ev.target.value="";if(r.err)return toast(r.err);
   const before=lib.length,n=addVideos(r.out);render();hero();toast(n+" liens ajoutés · "+(lib.length-before)+" nouveaux titres"+(r.skipped?" · "+r.skipped+" lignes sans lien ignorées":""))};rd.readAsText(f)};
-$("#clr").onclick=()=>{$("#menu").classList.remove("on");if(lib.length&&confirm("Vider toute la bibliothèque ? (tes liens du TXT seront à réimporter)")){lib=[];list=[];hist=[];save();LS.s("lumio_list",[]);LS.s("lumio_hist",[]);render();hero();toast("Bibliothèque vidée")}};
+$("#clr").onclick=()=>{$("#menu").classList.remove("on");if(lib.length&&confirm("Vider toute la bibliothèque ? (tes liens du TXT seront à réimporter)")){lib=[];list=[];hist=[];save();LS.s("lumio_list",[]);LS.s("lumio_hist",[]);LS.s("lumio_del",[]);render();hero();toast("Bibliothèque vidée")}};
 $("#q").oninput=ev=>{query=ev.target.value.trim();cat=null;lim=60;render()};
 addEventListener("keydown",ev=>{if(ev.key==="Escape")closeM();
  if(cur&&$("#watch").classList.contains("on")&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){const v=lib.find(x=>x.id===cur.id);if(v&&v.eps){if(ev.key==="ArrowRight"&&cur.epI<v.eps.length-1)openV(cur.id,cur.epI+1);if(ev.key==="ArrowLeft"&&cur.epI>0)openV(cur.id,cur.epI-1)}}});
 addEventListener("scroll",()=>$("#nav").classList.toggle("solid",scrollY>40));
 save();render();hero();auto();
+async function liensAuto(){
+ try{const r=await fetch("liens.txt?v="+Date.now(),{cache:"no-store"});if(!r.ok)return;
+  const t=await r.text();if(!t.trim()||/^\s*</.test(t))return;
+  const b=buildFromCSV(t);if(b.err||!b.out)return;
+  const del=LS.g("lumio_del",[]);
+  const n=addVideos(b.out.filter(v=>!del.includes(norm(v.t))));
+  if(n){render();hero();toast(n+" nouveau"+(n>1?"x":"")+" lien"+(n>1?"s":"")+" depuis liens.txt")}
+ }catch(e){}
+}
+liensAuto();
 </script>
 </body>
 </html>
