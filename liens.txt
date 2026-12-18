@@ -1,0 +1,6 @@
+# LIENS LUMIO - une ligne = un lien. Le site lit ce fichier tout seul.
+# Format : nom | Saison 1 | Episode 85 | vidmoly.live | https://...
+# Film (sans saison) : nom | Film | vidmoly.live | https://...
+# Meme nom + meme episode sur plusieurs lignes = plusieurs lecteurs pour cet episode.
+# Une ligne qui commence par # est ignoree. Ajoute tes lignes sous ce texte.
+
