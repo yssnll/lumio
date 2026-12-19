@@ -273,7 +273,7 @@ body.vide main{margin-top:0;padding-top:18vh}
 
 <div class="tabs" id="tabs"><a class="on" data-f="all"><svg viewBox="0 0 24 24"><use href="#home"/></svg>Accueil</a><a data-f="Film"><svg viewBox="0 0 24 24"><use href="#film"/></svg>Films</a><a data-f="Série"><svg viewBox="0 0 24 24"><use href="#tv"/></svg>Séries</a><a data-f="list"><svg viewBox="0 0 24 24"><use href="#mark"/></svg>Ma liste</a></div>
 <main id="rows"></main>
-<footer>Lumio v17</footer>
+<footer>Lumio v18</footer>
 <div class="ov" id="ov"><div class="md" id="md"></div></div>
 <div id="watch"></div>
 <div class="toast" id="toast"></div>
@@ -283,8 +283,6 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const ic=n=>`<svg viewBox="0 0 24 24"><use href="#${n}"/></svg>`;
 const LS={g:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},s:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
-/* fausse fenêtre : toute pub qui appelle top.open / parent.open depuis le lecteur reçoit une fenêtre fantôme, rien ne s'ouvre */
-(()=>{const f={closed:false,focus(){},blur(){},close(){this.closed=true},postMessage(){},location:{href:"",assign(){},replace(){}},document:{write(){},close(){}}};try{Object.defineProperty(window,"open",{value:u=>{try{openPop(u)}catch(e){}return f},writable:false,configurable:false})}catch(e){}})();
 /*LOGIC*/
 const norm=s=>(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
 const hostOf=u=>{try{return new URL(u).hostname.replace(/^www\./,"")}catch(e){return "lien"}};
@@ -397,7 +395,7 @@ function buildFromCSV(text){
 }
 /*END LOGIC*/
 
-let PX=false,lib=[],loaded=false,list=LS.g("lumio_list",[]),hist=LS.g("lumio_hist",[]);
+let WIN=LS.g("lumio_win",false),PX=false,lib=[],loaded=false,list=LS.g("lumio_list",[]),hist=LS.g("lumio_hist",[]);
 let filter="all",query="",cat=null,lim=60,hi=0,timer,cur=null;
 const save=()=>{};
 const toast=m=>{const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("on"),2600)};
@@ -548,6 +546,10 @@ function player(url,mode){
  if(/\.(mp4|webm|m3u8)(\?|$)/i.test(url))return `<video src="${url}" controls autoplay></video>`;
  return `<iframe id="pf" data-u="${url}" src="${mode==="d"?url:prox(url)}" allowfullscreen allow="autoplay; fullscreen; picture-in-picture; encrypted-media" referrerpolicy="no-referrer" ${mode==="p"?'sandbox="allow-scripts allow-same-origin allow-presentation allow-forms"':""}></iframe>`;
 }
+function winOpen(u){
+ const w=window.open(u,"lumio_player","popup=yes,width="+Math.min(1200,screen.availWidth-80)+",height="+Math.min(720,screen.availHeight-120));
+ if(!w)toast("Autorise les fenêtres pour ce site, puis réessaie");else w.focus();
+}
 function openV(id,epI,srcI){
  const v=lib.find(x=>x.id===id);if(!v)return;
  const pref=LS.g("lumio_pref","");
@@ -568,17 +570,19 @@ function openV(id,epI,srcI){
   side=`<div class="wr-h">Épisodes · ${v.eps.length}</div>`+(seasons.length>1?`<div class="seas">${seasons.map(s=>`<button class="${s===ep.s?"on":""}" data-seas="${s}" data-id="${id}">Saison ${s}</button>`).join("")}</div>`:"")+
   `<div class="wlist">${v.eps.map((e,i)=>e.s===ep.s?`<button class="wrow ${i===epI?"on":""} ${(SEEN[id]||[]).includes(e.k)&&i!==epI?"seen":""}" data-ep="${i}" data-id="${id}"><i>${e.e}</i><span>${e.n}</span><small>${(SEEN[id]||[]).includes(e.k)&&i!==epI?ic("check"):e.srcs.length+" lecteur"+(e.srcs.length>1?"s":"")}</small></button>`:"").join("")}</div>`;
  }
+ const win=WIN&&sr&&sr.url&&!/\.(mp4|webm|m3u8)(\?|$)/i.test(sr.url);
+ if(win)winOpen(sr.url);
  const hasP=v.eps&&epI>0,hasN=v.eps&&epI<v.eps.length-1;
  const g=genresOf(v).slice(0,4).map(x=>FR[x]||x),d=descOf(v);
  $("#watch").innerHTML=`<div class="wh"><button class="wb" data-close title="Retour">${ic("back")}</button>
   <div class="wt"><b>${v.t}</b><span>${label||v.type} · ${mode==="d"&&!APP?"direct, sans proxy":"protégé"}</span></div><div class="sp"></div>
 </div>
  <div class="wm"><div class="wl">
-  <div class="wp">${player(sr&&sr.url,mode)}${mode==="b"&&sr&&sr.url?`<div class="shield" data-shield><div class="sh-b">${ic("play")}</div><span>Clique ici pour afficher le lecteur</span></div>`:""}</div>
+  <div class="wp">${win?`<div class="ph"><div><b>Lecture dans la fenêtre</b><p style="margin:8px 0 16px;font-size:14px">Sans pub : la vidéo est ouverte seule, comme quand tu colles le lien.</p><button class="btn p" data-winopen>${ic("play")} Rouvrir la fenêtre</button></div></div>`:player(sr&&sr.url,mode)}${mode==="b"&&sr&&sr.url?`<div class="shield" data-shield><div class="sh-b">${ic("play")}</div><span>Clique ici pour afficher le lecteur</span></div>`:""}</div>
   <div class="wc">
    ${srcs.length>1?'<span class="lab2">Lecteur</span>':""}${srcs.map((s,i)=>{const n=pname(s.h),x=(s.l||"").split(" · ").filter(y=>y&&norm(y)!==norm(n)).join(" · ");return `<button class="${i===srcI?"on":""}" data-src="${i}" data-h="${s.h}">${n}${x?`<small>${x}</small>`:""}</button>`}).join("")}
   </div>
-  <div class="wc nv">${hasP?`<button data-ep="${epI-1}" data-id="${id}">${ic("left")} Précédent</button>`:""}${hasN?`<button class="nx" data-ep="${epI+1}" data-id="${id}">Épisode suivant ${ic("right")}</button>`:""}<div class="sp"></div>${!APP&&sr&&sr.url&&!/\.(mp4|webm|m3u8)(\?|$)/i.test(sr.url)?`<button data-compat="${sr.h}">${mode==="d"?"Bloquer les pubs":"Ça ne marche pas ? Lecteur direct"}</button>`:""}${sr?`<a href="${sr.url}" target="_blank" rel="noopener noreferrer">Ouvrir à part</a>`:""}</div>
+  <div class="wc nv">${hasP?`<button data-ep="${epI-1}" data-id="${id}">${ic("left")} Précédent</button>`:""}${hasN?`<button class="nx" data-ep="${epI+1}" data-id="${id}">Épisode suivant ${ic("right")}</button>`:""}<div class="sp"></div>${!APP&&sr&&sr.url&&!/\.(mp4|webm|m3u8)(\?|$)/i.test(sr.url)?`<button data-compat="${sr.h}">${mode==="d"?"Bloquer les pubs":"Ça ne marche pas ? Lecteur direct"}</button>`:""}${sr&&sr.url&&!/\.(mp4|webm|m3u8)(\?|$)/i.test(sr.url)?`<button data-win class="${win?"on":""}">${win?"Revenir au lecteur intégré":"Lire sans pub (fenêtre)"}</button>`:""}${sr?`<a href="${sr.url}" target="_blank" rel="noopener noreferrer">Ouvrir à part</a>`:""}</div>
   <div class="wi"><h4>${v.t}</h4><div class="chips">${[v.type,...g].map(c=>`<span class="chip">${c}</span>`).join("")}</div>${d?`<p>${d}</p>`:""}</div>
  </div><aside class="wr">${side}</aside></div>`;
  $("#watch").classList.add("on");document.body.style.overflow="hidden";
@@ -640,6 +644,8 @@ addEventListener("message",e=>{const d=e.data,pf=$("#pf");if(!d||!pf||e.source!=
 function setF(f){filter=f;query="";cat=null;lim=60;$("#q").value="";$$(".links a,.tabs a").forEach(x=>x.classList.toggle("on",x.dataset.f===f));render();scrollTo({top:0})}
 document.addEventListener("click",e=>{
  const t=e.target;
+ if(t.closest("[data-winopen]")){const v=lib.find(x=>x.id===cur.id),e=v.eps?v.eps[cur.epI]:null,ss=e?e.srcs:v.srcs;winOpen((ss[cur.srcI]||ss[0]).url);return}
+ if(t.closest("[data-win]")){WIN=!WIN;LS.s("lumio_win",WIN);openV(cur.id,cur.epI,cur.srcI);return}
  const px=t.closest("[data-px]");if(px){closeTab(+px.dataset.px);return}
  const pt=t.closest("[data-pt]");if(pt){TAB=+pt.dataset.pt;drawPop();return}
  const l=t.closest("[data-l]");
