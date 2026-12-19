@@ -270,7 +270,7 @@ body.vide main{margin-top:0;padding-top:18vh}
 
 <div class="tabs" id="tabs"><a class="on" data-f="all"><svg viewBox="0 0 24 24"><use href="#home"/></svg>Accueil</a><a data-f="Film"><svg viewBox="0 0 24 24"><use href="#film"/></svg>Films</a><a data-f="Série"><svg viewBox="0 0 24 24"><use href="#tv"/></svg>Séries</a><a data-f="list"><svg viewBox="0 0 24 24"><use href="#mark"/></svg>Ma liste</a></div>
 <main id="rows"></main>
-<footer>Lumio v15</footer>
+<footer>Lumio v14</footer>
 <div class="ov" id="ov"><div class="md" id="md"></div></div>
 <div id="watch"></div>
 <div class="toast" id="toast"></div>
@@ -394,7 +394,7 @@ function buildFromCSV(text){
 }
 /*END LOGIC*/
 
-let PX=false,lib=[],loaded=false,list=LS.g("lumio_list",[]),hist=LS.g("lumio_hist",[]);
+let lib=[],loaded=false,list=LS.g("lumio_list",[]),hist=LS.g("lumio_hist",[]);
 let filter="all",query="",cat=null,lim=60,hi=0,timer,cur=null;
 const save=()=>{};
 const toast=m=>{const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("on"),2600)};
@@ -580,7 +580,6 @@ function openV(id,epI,srcI){
  </div><aside class="wr">${side}</aside></div>`;
  $("#watch").classList.add("on");document.body.style.overflow="hidden";
  const pf=$("#pf");if(pf&&mode!=="d")pf.addEventListener("load",()=>{try{const d=pf.contentDocument,t=((d&&d.body&&d.body.innerText)||"").trim();if(d&&(/^(lecteur injoignable|url (invalide|refusée))/i.test(t)||(t.length<200&&/404|not found|error response/i.test(t)))){MODE_HOST[sr.h]="d";toast("Anti-pub indisponible pour ce lecteur : lecteur direct");openV(id,epI,srcI)}}catch(e){}});
- {const sp=$(".wt span");PX=false;if(pf&&mode!=="d"&&sp)setTimeout(()=>{if(!PX&&$("#pf")===pf&&!/proxy/.test(sp.textContent))sp.textContent+=" · proxy NON ACTIF (p.js pas à jour ?)"},4000)}
  const c2=$(".wrow.on");if(c2&&innerWidth>900)c2.scrollIntoView({block:"center"});
 }
 function closeM(){closePop();
@@ -613,9 +612,7 @@ function openPop(u){
  p.querySelector("iframe").src=prox(u);p.classList.add("on");
 }
 function closePop(){const p=$("#pop");if(p){p.classList.remove("on");p.innerHTML=""}}
-addEventListener("message",e=>{const d=e.data,pf=$("#pf");if(!d||!pf||e.source!==pf.contentWindow)return;
- if(d.lumioPop)openPop(d.lumioPop);
- if(d.lumioP){PX=true;const sp=$(".wt span");if(sp&&!/proxy/.test(sp.textContent))sp.textContent+=" · proxy v"+d.lumioP}});
+addEventListener("message",e=>{const d=e.data,pf=$("#pf");if(d&&d.lumioPop&&pf&&e.source===pf.contentWindow)openPop(d.lumioPop)});
 /* EVENTS */
 function setF(f){filter=f;query="";cat=null;lim=60;$("#q").value="";$$(".links a,.tabs a").forEach(x=>x.classList.toggle("on",x.dataset.f===f));render();scrollTo({top:0})}
 document.addEventListener("click",e=>{
@@ -656,6 +653,10 @@ async function liensAuto(){
   const t=r.ok?await r.text():"";
   if(t.trim()&&!/^\s*</.test(t)){const b=buildFromCSV(t);if(b.out)lib=dedupe(b.out)}
  }catch(e){}
+ // Vidéo de test Vidmoly demandée : entrée temporaire pour vérifier le lecteur
+ const testUrl="https://vidmoly.live/embed-itk2y2knpct7.html";
+ const testVideo={id:"lumio_vidmoly_test",t:"Vidmoly — Test pubs",cat:"Mes vidéos",y:new Date().getFullYear(),age:"Tous",d:"Vidéo ajoutée pour tester le comportement des fenêtres publicitaires.",img:"",type:"Film",srcs:[mkSrc(toEmbed(testUrl))]};
+ if(!lib.some(v=>v.id===testVideo.id))lib.unshift(testVideo);
  loaded=true;render();hero();queueMeta();
 }
 liensAuto();
