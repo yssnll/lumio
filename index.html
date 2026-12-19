@@ -524,7 +524,9 @@ function auto(){clearInterval(timer);timer=setInterval(()=>{if(heroItems().lengt
 /* LECTEUR */
 /* PROTECTION (un seul réglage pour tous) : "b" = bouclier, "n" = aucune, "s" = stricte.
    Pour changer un site précis : MODE_HOST={"vidmoly.live":"n"} */
-const MODE="p",MODE_HOST={};
+const APP=/Electron/.test(navigator.userAgent),MODE=APP?"d":"p",MODE_HOST={};
+/* vidmoly / bysedikamoum refusent de jouer via le proxy : direct (pubs possibles). Les autres passent par le proxy (pubs bloquées). */
+const DIRECT=/vidmoly|bysedik|besidik/i,modeOf=h=>MODE_HOST[h]||(!APP&&DIRECT.test(h||"")?"d":MODE);
 const pname=h=>{const n=h.replace(/^(www|video|embed)\./,"").split(".")[0]||h;return n[0].toUpperCase()+n.slice(1)};
 const prox=u=>location.protocol.startsWith("http")?"/api/p?u="+encodeURIComponent(u):u;
 function player(url,mode){
@@ -541,7 +543,7 @@ function openV(id,epI,srcI){
  const ep=v.eps?v.eps[epI]:null,srcs=ep?ep.srcs:(v.srcs||[]);
  if(srcI===undefined){const k=srcs.findIndex(s=>s.h===pref);srcI=k>=0?k:0}
  const sr=srcs[srcI]||srcs[0];
- const mode=MODE_HOST[sr&&sr.h]||MODE;
+ const mode=modeOf(sr&&sr.h);
  cur={id,epI,srcI};
  hist=[id,...hist.filter(x=>x!==id)].slice(0,20);LS.s("lumio_hist",hist);
  if(ep){const m=LS.g("lumio_ep",{});m[id]=epI;LS.s("lumio_ep",m);const a=SEEN[id]||(SEEN[id]=[]);if(!a.includes(ep.k)){a.push(ep.k);LS.s("lumio_seen",SEEN)}}
@@ -555,14 +557,14 @@ function openV(id,epI,srcI){
  const hasP=v.eps&&epI>0,hasN=v.eps&&epI<v.eps.length-1;
  const g=genresOf(v).slice(0,4).map(x=>FR[x]||x),d=descOf(v);
  $("#watch").innerHTML=`<div class="wh"><button class="wb" data-close title="Retour">${ic("back")}</button>
-  <div class="wt"><b>${v.t}</b><span>${label||v.type} · ${mode==="d"?"SANS protection":"protégé"}</span></div><div class="sp"></div>
+  <div class="wt"><b>${v.t}</b><span>${label||v.type} · ${mode==="d"&&!APP?"SANS protection":"protégé"}</span></div><div class="sp"></div>
 </div>
  <div class="wm"><div class="wl">
   <div class="wp">${player(sr&&sr.url,mode)}${mode==="b"&&sr&&sr.url?`<div class="shield" data-shield><div class="sh-b">${ic("play")}</div><span>Clique ici pour afficher le lecteur</span></div>`:""}</div>
   <div class="wc">
    ${srcs.length>1?'<span class="lab2">Lecteur</span>':""}${srcs.map((s,i)=>{const n=pname(s.h),x=(s.l||"").split(" · ").filter(y=>y&&norm(y)!==norm(n)).join(" · ");return `<button class="${i===srcI?"on":""}" data-src="${i}" data-h="${s.h}">${n}${x?`<small>${x}</small>`:""}</button>`}).join("")}
   </div>
-  <div class="wc nv">${hasP?`<button data-ep="${epI-1}" data-id="${id}">${ic("left")} Précédent</button>`:""}${hasN?`<button class="nx" data-ep="${epI+1}" data-id="${id}">Épisode suivant ${ic("right")}</button>`:""}<div class="sp"></div>${sr&&sr.url&&!/\.(mp4|webm|m3u8)(\?|$)/i.test(sr.url)?`<button data-compat="${sr.h}">${mode==="d"?"Bloquer les pubs":"Ça ne marche pas ? Lecteur direct"}</button>`:""}${sr?`<a href="${sr.url}" target="_blank" rel="noopener noreferrer">Ouvrir à part</a>`:""}</div>
+  <div class="wc nv">${hasP?`<button data-ep="${epI-1}" data-id="${id}">${ic("left")} Précédent</button>`:""}${hasN?`<button class="nx" data-ep="${epI+1}" data-id="${id}">Épisode suivant ${ic("right")}</button>`:""}<div class="sp"></div>${!APP&&sr&&sr.url&&!/\.(mp4|webm|m3u8)(\?|$)/i.test(sr.url)?`<button data-compat="${sr.h}">${mode==="d"?"Bloquer les pubs":"Ça ne marche pas ? Lecteur direct"}</button>`:""}${sr?`<a href="${sr.url}" target="_blank" rel="noopener noreferrer">Ouvrir à part</a>`:""}</div>
   <div class="wi"><h4>${v.t}</h4><div class="chips">${[v.type,...g].map(c=>`<span class="chip">${c}</span>`).join("")}</div>${d?`<p>${d}</p>`:""}</div>
  </div><aside class="wr">${side}</aside></div>`;
  $("#watch").classList.add("on");document.body.style.overflow="hidden";
@@ -602,7 +604,7 @@ document.addEventListener("click",e=>{
  if(t.closest("[data-imp]")){$("#csv").click();return}
  if(t.closest("[data-add]")){form();return}
  const d=t.closest("[data-del]");if(d){if(confirm("Supprimer cette vidéo de ta bibliothèque ?")){const dv=lib.find(c=>c.id===d.dataset.del);if(dv){const x=LS.g("lumio_del",[]);x.push(norm(dv.t));LS.s("lumio_del",x)}lib=lib.filter(c=>c.id!==d.dataset.del);save();closeM();hero();toast("Supprimée")}return}
- const cp=t.closest("[data-compat]");if(cp){const h=cp.dataset.compat;MODE_HOST[h]=MODE_HOST[h]==="d"?"p":"d";LS.s("lumio_mode",MODE_HOST);toast(MODE_HOST[h]==="d"?"Lecteur direct":"Anti-pub activé");openV(cur.id,cur.epI,cur.srcI);return}
+ const cp=t.closest("[data-compat]");if(cp){const h=cp.dataset.compat;MODE_HOST[h]=modeOf(h)==="d"?"p":"d";LS.s("lumio_mode",MODE_HOST);toast(MODE_HOST[h]==="d"?"Lecteur direct":"Anti-pub activé");openV(cur.id,cur.epI,cur.srcI);return}
  const shd=t.closest("[data-shield]");if(shd){shd.remove();return}
  
  const sr=t.closest("[data-src]");if(sr){LS.s("lumio_pref",sr.dataset.h);openV(cur.id,cur.epI,+sr.dataset.src);return}
