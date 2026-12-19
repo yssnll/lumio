@@ -5,6 +5,10 @@ try{parent.postMessage({lumioP:2},"*")}catch(e){}
 function pop(u){try{var a=document.createElement("a");a.href=u;if(/^https?:/i.test(a.href))parent.postMessage({lumioPop:a.href},"*")}catch(e){}}
 function no(u){pop(u);return f}
 try{Object.defineProperty(window,"open",{value:no,writable:false,configurable:false})}catch(e){window.open=no}
+function fx(w){try{if(w&&!w.__lm){Object.defineProperty(w,"open",{value:no,configurable:false});w.__lm=1}}catch(e){}return w}
+try{var cw=Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype,"contentWindow"),cd=Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype,"contentDocument");
+Object.defineProperty(HTMLIFrameElement.prototype,"contentWindow",{get:function(){return fx(cw.get.call(this))}});
+Object.defineProperty(HTMLIFrameElement.prototype,"contentDocument",{get:function(){var d=cd.get.call(this);if(d)fx(d.defaultView);return d}})}catch(e){}
 try{Object.defineProperty(window,"frameElement",{get:function(){return null}})}catch(e){}
 try{history.replaceState(null,"",${JSON.stringify(u.pathname + u.search)})}catch(e){}
 function ext(t){return t&&t!=="_self"}
