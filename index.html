@@ -273,7 +273,7 @@ body.vide main{margin-top:0;padding-top:18vh}
 
 <div class="tabs" id="tabs"><a class="on" data-f="all"><svg viewBox="0 0 24 24"><use href="#home"/></svg>Accueil</a><a data-f="Film"><svg viewBox="0 0 24 24"><use href="#film"/></svg>Films</a><a data-f="Série"><svg viewBox="0 0 24 24"><use href="#tv"/></svg>Séries</a><a data-f="list"><svg viewBox="0 0 24 24"><use href="#mark"/></svg>Ma liste</a></div>
 <main id="rows"></main>
-<footer>Lumio v15</footer>
+<footer>Lumio v16</footer>
 <div class="ov" id="ov"><div class="md" id="md"></div></div>
 <div id="watch"></div>
 <div class="toast" id="toast"></div>
@@ -540,13 +540,13 @@ function auto(){clearInterval(timer);timer=setInterval(()=>{if(heroItems().lengt
 const APP=/Electron/.test(navigator.userAgent),MODE=APP?"d":"p",MODE_HOST={};
 /* vidmoly / bysedikamoum refusent de jouer via le proxy : direct (pubs possibles). Les autres passent par le proxy (pubs bloquées). */
 /* "p" = proxy + cadre bloqué | "x" = proxy SANS cadre bloqué (vidmoly) | "d" = direct */
-const baseOf=h=>APP?"d":/bysedik|besidik/i.test(h||"")?"d":/vidmoly/i.test(h||"")?"x":MODE,modeOf=h=>MODE_HOST[h]||baseOf(h);
+const baseOf=h=>APP?"d":/bysedik|besidik|vidmoly/i.test(h||"")?"d":MODE,modeOf=h=>MODE_HOST[h]||baseOf(h);
 const pname=h=>{const n=h.replace(/^(www|video|embed)\./,"").split(".")[0]||h;return n[0].toUpperCase()+n.slice(1)};
 const prox=u=>location.protocol.startsWith("http")?"/api/p?u="+encodeURIComponent(u):u;
 function player(url,mode){
  if(!url)return `<div class="ph"><div><b>Aucune vidéo liée</b></div></div>`;
  if(/\.(mp4|webm|m3u8)(\?|$)/i.test(url))return `<video src="${url}" controls autoplay></video>`;
- return `<iframe id="pf" data-u="${url}" src="${mode==="d"?url:prox(url)}" allowfullscreen allow="autoplay; fullscreen; picture-in-picture; encrypted-media" referrerpolicy="origin" ${mode==="p"?'sandbox="allow-scripts allow-same-origin allow-presentation allow-forms"':""}></iframe>`;
+ return `<iframe id="pf" data-u="${url}" src="${mode==="d"?url:prox(url)}" allowfullscreen allow="autoplay; fullscreen; picture-in-picture; encrypted-media" referrerpolicy="no-referrer" ${mode==="p"?'sandbox="allow-scripts allow-same-origin allow-presentation allow-forms"':""}></iframe>`;
 }
 function openV(id,epI,srcI){
  const v=lib.find(x=>x.id===id);if(!v)return;
@@ -571,7 +571,7 @@ function openV(id,epI,srcI){
  const hasP=v.eps&&epI>0,hasN=v.eps&&epI<v.eps.length-1;
  const g=genresOf(v).slice(0,4).map(x=>FR[x]||x),d=descOf(v);
  $("#watch").innerHTML=`<div class="wh"><button class="wb" data-close title="Retour">${ic("back")}</button>
-  <div class="wt"><b>${v.t}</b><span>${label||v.type} · ${mode==="d"&&!APP?"SANS protection":"protégé"}</span></div><div class="sp"></div>
+  <div class="wt"><b>${v.t}</b><span>${label||v.type} · ${mode==="d"&&!APP?"direct, sans proxy":"protégé"}</span></div><div class="sp"></div>
 </div>
  <div class="wm"><div class="wl">
   <div class="wp">${player(sr&&sr.url,mode)}${mode==="b"&&sr&&sr.url?`<div class="shield" data-shield><div class="sh-b">${ic("play")}</div><span>Clique ici pour afficher le lecteur</span></div>`:""}</div>
