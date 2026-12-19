@@ -524,13 +524,13 @@ function auto(){clearInterval(timer);timer=setInterval(()=>{if(heroItems().lengt
 /* LECTEUR */
 /* PROTECTION (un seul réglage pour tous) : "b" = bouclier, "n" = aucune, "s" = stricte.
    Pour changer un site précis : MODE_HOST={"vidmoly.live":"n"} */
-const MODE="d",MODE_HOST=LS.g("lumio_mode",{});
+const MODE="p",MODE_HOST=LS.g("lumio_mode",{});
 const pname=h=>{const n=h.replace(/^(www|video|embed)\./,"").split(".")[0]||h;return n[0].toUpperCase()+n.slice(1)};
 const prox=u=>location.protocol.startsWith("http")?"/api/p?u="+encodeURIComponent(u):u;
 function player(url,mode){
  if(!url)return `<div class="ph"><div><b>Aucune vidéo liée</b></div></div>`;
  if(/\.(mp4|webm|m3u8)(\?|$)/i.test(url))return `<video src="${url}" controls autoplay></video>`;
- return `<iframe id="pf" data-u="${url}" src="${mode==="d"?url:prox(url)}" allowfullscreen allow="autoplay; fullscreen; picture-in-picture; encrypted-media" referrerpolicy="origin" ${mode!=="d"?'sandbox="allow-scripts allow-same-origin allow-presentation allow-forms"':""}></iframe>`;
+ return `<iframe id="pf" data-u="${url}" src="${url}" allowfullscreen allow="autoplay; fullscreen; picture-in-picture; encrypted-media" referrerpolicy="origin" ${mode!=="d"?'sandbox="allow-scripts allow-same-origin allow-presentation allow-forms"':""}></iframe>`;
 }
 function openV(id,epI,srcI){
  const v=lib.find(x=>x.id===id);if(!v)return;
