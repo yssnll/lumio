@@ -1,15 +1,16 @@
 // Proxy anti-pub : récupère la page du lecteur, y injecte un faux window.open, puis la renvoie.
 const inject = u => `<script>(function(){
 var f={closed:false,focus(){},blur(){},close(){this.closed=true},postMessage(){},location:{href:"",assign(){},replace(){}},document:{write(){},close(){}}};
-function no(){return f}
+function pop(u){try{var a=document.createElement("a");a.href=u;if(/^https?:/i.test(a.href))parent.postMessage({lumioPop:a.href},"*")}catch(e){}}
+function no(u){pop(u);return f}
 try{Object.defineProperty(window,"open",{value:no,writable:false,configurable:false})}catch(e){window.open=no}
 try{Object.defineProperty(window,"frameElement",{get:function(){return null}})}catch(e){}
 try{history.replaceState(null,"",${JSON.stringify(u.pathname + u.search)})}catch(e){}
 function ext(t){return t&&t!=="_self"}
-try{var c=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(ext(this.target))return;return c.apply(this,arguments)};
+try{var c=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(ext(this.target)){pop(this.href);return}return c.apply(this,arguments)};
 var S=HTMLFormElement.prototype.submit;HTMLFormElement.prototype.submit=function(){if(ext(this.target))return;return S.apply(this,arguments)};
-var D=EventTarget.prototype.dispatchEvent;EventTarget.prototype.dispatchEvent=function(e){if(e&&e.type==="click"&&this.tagName==="A"&&ext(this.target))return false;return D.apply(this,arguments)}}catch(e){}
-document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[target],area[target]");if(a&&ext(a.target)){e.preventDefault();e.stopImmediatePropagation()}},true);
+var D=EventTarget.prototype.dispatchEvent;EventTarget.prototype.dispatchEvent=function(e){if(e&&e.type==="click"&&this.tagName==="A"&&ext(this.target)){pop(this.href);return false};return D.apply(this,arguments)}}catch(e){}
+document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[target],area[target]");if(a&&ext(a.target)){e.preventDefault();e.stopImmediatePropagation();pop(a.href)}},true);
 document.addEventListener("submit",function(e){if(ext(e.target.target))e.preventDefault()},true);
 })();</script>`;
 // vidmoly : les pubs viennent de cadres cachés dans le lecteur (leur window.open n'est pas touché) : on interdit tout cadre
