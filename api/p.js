@@ -1,6 +1,7 @@
 // Proxy anti-pub : récupère la page du lecteur, y injecte un faux window.open, puis la renvoie.
 const inject = u => `<script>(function(){
 var f={closed:false,focus(){},blur(){},close(){this.closed=true},postMessage(){},location:{href:"",assign(){},replace(){}},document:{write(){},close(){}}};
+try{parent.postMessage({lumioP:2},"*")}catch(e){}
 function pop(u){try{var a=document.createElement("a");a.href=u;if(/^https?:/i.test(a.href))parent.postMessage({lumioPop:a.href},"*")}catch(e){}}
 function no(u){pop(u);return f}
 try{Object.defineProperty(window,"open",{value:no,writable:false,configurable:false})}catch(e){window.open=no}
