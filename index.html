@@ -224,6 +224,14 @@ body.vide main{margin-top:0;padding-top:18vh}
  .wc.nv button,.wc.nv a{flex:1;justify-content:center}
 }
 @media(max-width:460px){.logo span{display:none}}
+.pop{position:fixed;right:18px;bottom:18px;z-index:140;width:min(440px,calc(100vw - 36px));height:min(540px,70vh);background:var(--s1);border:1px solid var(--line);border-radius:16px;box-shadow:0 30px 80px #000c;display:none;flex-direction:column;overflow:hidden}
+.pop.on{display:flex}
+.pop-h{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--s2);font-size:13px}
+.pop-h span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mute)}
+.pop-h button{width:34px;height:34px;border-radius:50%;background:#ffffff14;display:grid;place-items:center;font-size:16px}
+.pop-h button:hover{background:#ffffff28}
+.pop iframe{flex:1;border:0;background:#fff;width:100%}
+@media(max-width:900px){.pop{right:0;left:0;bottom:0;width:100%;height:60vh;border-radius:16px 16px 0 0}}
 </style>
 </head>
 <body>
@@ -262,7 +270,7 @@ body.vide main{margin-top:0;padding-top:18vh}
 
 <div class="tabs" id="tabs"><a class="on" data-f="all"><svg viewBox="0 0 24 24"><use href="#home"/></svg>Accueil</a><a data-f="Film"><svg viewBox="0 0 24 24"><use href="#film"/></svg>Films</a><a data-f="Série"><svg viewBox="0 0 24 24"><use href="#tv"/></svg>Séries</a><a data-f="list"><svg viewBox="0 0 24 24"><use href="#mark"/></svg>Ma liste</a></div>
 <main id="rows"></main>
-<footer>Lumio v14</footer>
+<footer>Lumio v15</footer>
 <div class="ov" id="ov"><div class="md" id="md"></div></div>
 <div id="watch"></div>
 <div class="toast" id="toast"></div>
@@ -273,7 +281,7 @@ const ic=n=>`<svg viewBox="0 0 24 24"><use href="#${n}"/></svg>`;
 const LS={g:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},s:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
 /* fausse fenêtre : toute pub qui appelle top.open / parent.open depuis le lecteur reçoit une fenêtre fantôme, rien ne s'ouvre */
-(()=>{const f={closed:false,focus(){},blur(){},close(){this.closed=true},postMessage(){},location:{href:"",assign(){},replace(){}},document:{write(){},close(){}}};try{Object.defineProperty(window,"open",{value:()=>f,writable:false,configurable:false})}catch(e){window.open=()=>f}})();
+(()=>{const f={closed:false,focus(){},blur(){},close(){this.closed=true},postMessage(){},location:{href:"",assign(){},replace(){}},document:{write(){},close(){}}};try{Object.defineProperty(window,"open",{value:u=>{try{openPop(u)}catch(e){}return f},writable:false,configurable:false})}catch(e){}})();
 /*LOGIC*/
 const norm=s=>(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
 const hostOf=u=>{try{return new URL(u).hostname.replace(/^www\./,"")}catch(e){return "lien"}};
@@ -386,7 +394,7 @@ function buildFromCSV(text){
 }
 /*END LOGIC*/
 
-let lib=[],loaded=false,list=LS.g("lumio_list",[]),hist=LS.g("lumio_hist",[]);
+let PX=false,lib=[],loaded=false,list=LS.g("lumio_list",[]),hist=LS.g("lumio_hist",[]);
 let filter="all",query="",cat=null,lim=60,hi=0,timer,cur=null;
 const save=()=>{};
 const toast=m=>{const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("on"),2600)};
@@ -535,7 +543,7 @@ const prox=u=>location.protocol.startsWith("http")?"/api/p?u="+encodeURIComponen
 function player(url,mode){
  if(!url)return `<div class="ph"><div><b>Aucune vidéo liée</b></div></div>`;
  if(/\.(mp4|webm|m3u8)(\?|$)/i.test(url))return `<video src="${url}" controls autoplay></video>`;
- return `<iframe id="pf" data-u="${url}" src="${mode==="d"?url:prox(url)}" allowfullscreen allow="autoplay; fullscreen; picture-in-picture; encrypted-media" referrerpolicy="origin" ${(mode==="p"||(APP&&mode==="d"))?'sandbox="allow-scripts allow-same-origin allow-presentation allow-forms"':""}></iframe>`;
+ return `<iframe id="pf" data-u="${url}" src="${mode==="d"?url:prox(url)}" allowfullscreen allow="autoplay; fullscreen; picture-in-picture; encrypted-media" referrerpolicy="origin" ${mode==="p"?'sandbox="allow-scripts allow-same-origin allow-presentation allow-forms"':""}></iframe>`;
 }
 function openV(id,epI,srcI){
  const v=lib.find(x=>x.id===id);if(!v)return;
@@ -572,9 +580,10 @@ function openV(id,epI,srcI){
  </div><aside class="wr">${side}</aside></div>`;
  $("#watch").classList.add("on");document.body.style.overflow="hidden";
  const pf=$("#pf");if(pf&&mode!=="d")pf.addEventListener("load",()=>{try{const d=pf.contentDocument,t=((d&&d.body&&d.body.innerText)||"").trim();if(d&&(/^(lecteur injoignable|url (invalide|refusée))/i.test(t)||(t.length<200&&/404|not found|error response/i.test(t)))){MODE_HOST[sr.h]="d";toast("Anti-pub indisponible pour ce lecteur : lecteur direct");openV(id,epI,srcI)}}catch(e){}});
+ {const sp=$(".wt span");PX=false;if(pf&&mode!=="d"&&sp)setTimeout(()=>{if(!PX&&$("#pf")===pf&&!/proxy/.test(sp.textContent))sp.textContent+=" · proxy NON ACTIF (p.js pas à jour ?)"},4000)}
  const c2=$(".wrow.on");if(c2&&innerWidth>900)c2.scrollIntoView({block:"center"});
 }
-function closeM(){
+function closeM(){closePop();
  $("#watch").classList.remove("on");$("#watch").innerHTML="";
  $("#ov").classList.remove("on");$("#md").innerHTML="";document.body.style.overflow="";cur=null;render();
 }
@@ -596,10 +605,22 @@ function form(){
   addVideos([v]);closeM();hero();toast("Vidéo ajoutée")};
 }
 
+/* PUB OUVERTE DANS LUMIO (volet à côté, refermable) */
+function openPop(u){
+ if(!/^https?:/i.test(u||""))return;
+ let p=$("#pop");if(!p){p=document.createElement("div");p.id="pop";p.className="pop";document.body.appendChild(p)}
+ p.innerHTML=`<div class="pop-h"><b>Pub</b><span>${hostOf(u)}</span><button data-popx title="Fermer">${ic("close")}</button></div><iframe sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer"></iframe>`;
+ p.querySelector("iframe").src=prox(u);p.classList.add("on");
+}
+function closePop(){const p=$("#pop");if(p){p.classList.remove("on");p.innerHTML=""}}
+addEventListener("message",e=>{const d=e.data,pf=$("#pf");if(!d||!pf||e.source!==pf.contentWindow)return;
+ if(d.lumioPop)openPop(d.lumioPop);
+ if(d.lumioP){PX=true;const sp=$(".wt span");if(sp&&!/proxy/.test(sp.textContent))sp.textContent+=" · proxy v"+d.lumioP}});
 /* EVENTS */
 function setF(f){filter=f;query="";cat=null;lim=60;$("#q").value="";$$(".links a,.tabs a").forEach(x=>x.classList.toggle("on",x.dataset.f===f));render();scrollTo({top:0})}
 document.addEventListener("click",e=>{
  const t=e.target;
+ if(t.closest("[data-popx]")){closePop();return}
  const l=t.closest("[data-l]");
  if(l){e.stopPropagation();const id=l.dataset.l;list=list.includes(id)?list.filter(x=>x!==id):[...list,id];LS.s("lumio_list",list);
   toast(list.includes(id)?"Ajouté à ta liste":"Retiré de ta liste");
