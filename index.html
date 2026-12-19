@@ -524,7 +524,7 @@ function auto(){clearInterval(timer);timer=setInterval(()=>{if(heroItems().lengt
 /* LECTEUR */
 /* PROTECTION (un seul réglage pour tous) : "b" = bouclier, "n" = aucune, "s" = stricte.
    Pour changer un site précis : MODE_HOST={"vidmoly.live":"n"} */
-const MODE="p",MODE_HOST=LS.g("lumio_mode",{});
+const MODE="p",MODE_HOST={};
 const pname=h=>{const n=h.replace(/^(www|video|embed)\./,"").split(".")[0]||h;return n[0].toUpperCase()+n.slice(1)};
 const prox=u=>location.protocol.startsWith("http")?"/api/p?u="+encodeURIComponent(u):u;
 function player(url,mode){
@@ -555,7 +555,7 @@ function openV(id,epI,srcI){
  const hasP=v.eps&&epI>0,hasN=v.eps&&epI<v.eps.length-1;
  const g=genresOf(v).slice(0,4).map(x=>FR[x]||x),d=descOf(v);
  $("#watch").innerHTML=`<div class="wh"><button class="wb" data-close title="Retour">${ic("back")}</button>
-  <div class="wt"><b>${v.t}</b><span>${label||v.type}</span></div><div class="sp"></div>
+  <div class="wt"><b>${v.t}</b><span>${label||v.type} · ${mode==="d"?"SANS protection":"protégé"}</span></div><div class="sp"></div>
 </div>
  <div class="wm"><div class="wl">
   <div class="wp">${player(sr&&sr.url,mode)}${mode==="b"&&sr&&sr.url?`<div class="shield" data-shield><div class="sh-b">${ic("play")}</div><span>Clique ici pour afficher le lecteur</span></div>`:""}</div>
