@@ -530,7 +530,7 @@ const prox=u=>location.protocol.startsWith("http")?"/api/p?u="+encodeURIComponen
 function player(url,mode){
  if(!url)return `<div class="ph"><div><b>Aucune vidéo liée</b></div></div>`;
  if(/\.(mp4|webm|m3u8)(\?|$)/i.test(url))return `<video src="${url}" controls autoplay></video>`;
- return `<iframe id="pf" data-u="${url}" src="${url}" allowfullscreen allow="autoplay; fullscreen; picture-in-picture; encrypted-media" referrerpolicy="origin" ${mode!=="d"?'sandbox="allow-scripts allow-same-origin allow-presentation allow-forms"':""}></iframe>`;
+ return `<iframe id="pf" data-u="${url}" src="${mode==="d"?url:prox(url)}" allowfullscreen allow="autoplay; fullscreen; picture-in-picture; encrypted-media" referrerpolicy="origin" ${mode!=="d"?'sandbox="allow-scripts allow-same-origin allow-presentation allow-forms"':""}></iframe>`;
 }
 function openV(id,epI,srcI){
  const v=lib.find(x=>x.id===id);if(!v)return;
