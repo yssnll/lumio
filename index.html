@@ -273,7 +273,7 @@ body.vide main{margin-top:0;padding-top:18vh}
 
 <div class="tabs" id="tabs"><a class="on" data-f="all"><svg viewBox="0 0 24 24"><use href="#home"/></svg>Accueil</a><a data-f="Film"><svg viewBox="0 0 24 24"><use href="#film"/></svg>Films</a><a data-f="Série"><svg viewBox="0 0 24 24"><use href="#tv"/></svg>Séries</a><a data-f="list"><svg viewBox="0 0 24 24"><use href="#mark"/></svg>Ma liste</a></div>
 <main id="rows"></main>
-<footer>Lumio v16</footer>
+<footer>Lumio v17</footer>
 <div class="ov" id="ov"><div class="md" id="md"></div></div>
 <div id="watch"></div>
 <div class="toast" id="toast"></div>
@@ -537,7 +537,7 @@ function auto(){clearInterval(timer);timer=setInterval(()=>{if(heroItems().lengt
 /* LECTEUR */
 /* PROTECTION (un seul réglage pour tous) : "b" = bouclier, "n" = aucune, "s" = stricte.
    Pour changer un site précis : MODE_HOST={"vidmoly.live":"n"} */
-const APP=/Electron/.test(navigator.userAgent),MODE=APP?"d":"p",MODE_HOST={};
+const APP=/Electron/.test(navigator.userAgent),MODE="d",MODE_HOST={};
 /* vidmoly / bysedikamoum refusent de jouer via le proxy : direct (pubs possibles). Les autres passent par le proxy (pubs bloquées). */
 /* "p" = proxy + cadre bloqué | "x" = proxy SANS cadre bloqué (vidmoly) | "d" = direct */
 const baseOf=h=>APP?"d":/bysedik|besidik|vidmoly/i.test(h||"")?"d":MODE,modeOf=h=>MODE_HOST[h]||baseOf(h);
