@@ -272,6 +272,8 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const ic=n=>`<svg viewBox="0 0 24 24"><use href="#${n}"/></svg>`;
 const LS={g:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},s:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
+/* fausse fenêtre : toute pub qui appelle top.open / parent.open depuis le lecteur reçoit une fenêtre fantôme, rien ne s'ouvre */
+(()=>{const f={closed:false,focus(){},blur(){},close(){this.closed=true},postMessage(){},location:{href:"",assign(){},replace(){}},document:{write(){},close(){}}};try{Object.defineProperty(window,"open",{value:()=>f,writable:false,configurable:false})}catch(e){window.open=()=>f}})();
 /*LOGIC*/
 const norm=s=>(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
 const hostOf=u=>{try{return new URL(u).hostname.replace(/^www\./,"")}catch(e){return "lien"}};
