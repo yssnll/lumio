@@ -12,6 +12,8 @@ var D=EventTarget.prototype.dispatchEvent;EventTarget.prototype.dispatchEvent=fu
 document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[target],area[target]");if(a&&ext(a.target)){e.preventDefault();e.stopImmediatePropagation()}},true);
 document.addEventListener("submit",function(e){if(ext(e.target.target))e.preventDefault()},true);
 })();</script>`;
+// vidmoly : les pubs viennent de cadres cachés dans le lecteur (leur window.open n'est pas touché) : on interdit tout cadre
+const noFrames = h => /vidmoly/i.test(h) ? `<meta http-equiv="Content-Security-Policy" content="frame-src 'none'">` : "";
 const bad = h => /^(localhost|.*\.local|.*\.internal)$/i.test(h) || /^(\d+\.){3}\d+$/.test(h) || h.includes(":") ;
 module.exports = async (req, res) => {
   let u;
@@ -24,7 +26,7 @@ module.exports = async (req, res) => {
     const ct = r.headers.get("content-type") || "";
     if (!/text\/html/i.test(ct)) { res.redirect(302, u.href); return; }
     let html = await r.text();
-    const tag = `<base href="${r.url}">` + inject(u);
+    const tag = noFrames(u.hostname) + `<base href="${r.url}">` + inject(u);
     html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, m => m + tag) : tag + html;
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     res.setHeader("Cache-Control", "no-store");
