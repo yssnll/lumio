@@ -235,6 +235,23 @@ body.vide main{margin-top:0;padding-top:18vh}
 .pop-b{flex:1;position:relative}
 .pop-b iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
 @media(max-width:900px){.pop{right:0;left:0;bottom:0;width:100%;height:60vh;border-radius:16px 16px 0 0}}
+
+/* Lumio navigateur intégré */
+#browser{display:none;position:fixed;inset:0;z-index:180;background:#080910;flex-direction:column;color:var(--txt)}
+#browser.on{display:flex}
+.br-tabs{display:flex;align-items:center;gap:6px;padding:8px 10px;background:#10121b;overflow-x:auto}
+.br-tab{max-width:220px;min-width:120px;display:flex;gap:8px;align-items:center;padding:9px 12px;border-radius:10px;background:#ffffff0b;cursor:pointer;font-size:13px}
+.br-tab.on{background:#242738}
+.br-tab span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.br-tab button{font-size:16px}
+.br-tools{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line);background:#0d0f17}
+.br-tools button{width:36px;height:36px;border-radius:10px;background:#ffffff0c;font-size:18px;flex:none}
+.br-tools button:hover{background:#ffffff20}
+#brurl{flex:1;min-width:0;background:#ffffff0c;border:1px solid var(--line);border-radius:24px;padding:10px 15px;color:white;font:14px system-ui;outline:none}
+#brurl:focus{border-color:var(--a)}
+#brview{flex:1;position:relative;background:white}
+#brview iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:white}
+.br-note{font-size:11px;color:var(--mute);padding:4px 12px;background:#0d0f17}
 </style>
 </head>
 <body>
@@ -262,6 +279,7 @@ body.vide main{margin-top:0;padding-top:18vh}
   <a class="on" data-f="all">Accueil</a><a data-f="Film">Films</a><a data-f="Série">Séries</a><a data-f="list">Ma liste</a>
  </div>
  <div class="sp"></div>
+ <button class="pill" id="openBrowser" title="Ouvrir le navigateur">🌐 <span>Navigateur</span></button>
  <div class="search"><svg viewBox="0 0 24 24"><use href="#search"/></svg><input id="q" placeholder="Rechercher un titre"></div>
 </nav>
 
@@ -273,10 +291,21 @@ body.vide main{margin-top:0;padding-top:18vh}
 
 <div class="tabs" id="tabs"><a class="on" data-f="all"><svg viewBox="0 0 24 24"><use href="#home"/></svg>Accueil</a><a data-f="Film"><svg viewBox="0 0 24 24"><use href="#film"/></svg>Films</a><a data-f="Série"><svg viewBox="0 0 24 24"><use href="#tv"/></svg>Séries</a><a data-f="list"><svg viewBox="0 0 24 24"><use href="#mark"/></svg>Ma liste</a></div>
 <main id="rows"></main>
-<footer>Lumio v18</footer>
+<footer>Lumio v20</footer>
 <div class="ov" id="ov"><div class="md" id="md"></div></div>
 <div id="watch"></div>
 <div class="toast" id="toast"></div>
+<div id="browser">
+ <div class="br-tabs" id="brtabs"></div>
+ <div class="br-tools">
+  <button id="brback" title="Retour">‹</button><button id="brforward" title="Avancer">›</button><button id="brreload" title="Actualiser">⟳</button><button id="brhome" title="Accueil Lumio">⌂</button>
+  <input id="brurl" placeholder="Rechercher ou saisir une adresse web" autocomplete="off">
+  <button id="brnext" title="Épisode suivant" style="display:none;width:auto;padding:0 14px;font-size:13px;font-weight:700">Suivant</button><button id="brgo" title="Aller">↵</button><button id="brnew" title="Nouvel onglet">＋</button><button id="brclose" title="Fermer le navigateur">×</button>
+ </div>
+ <div class="br-note">Certains sites bloquent l’affichage intégré. Pour ces sites, ouvre-les dans le navigateur externe. <button id="brvidmoly" style="margin-left:10px;padding:5px 10px;border-radius:8px;cursor:pointer">Tester Vidmoly</button></div>
+ <div id="brview"></div>
+</div>
+
 
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -546,11 +575,14 @@ function player(url,mode){
  if(/\.(mp4|webm|m3u8)(\?|$)/i.test(url))return `<video src="${url}" controls autoplay></video>`;
  return `<iframe id="pf" data-u="${url}" src="${mode==="d"?url:prox(url)}" allowfullscreen allow="autoplay; fullscreen; picture-in-picture; encrypted-media" referrerpolicy="no-referrer" ${mode==="p"?'sandbox="allow-scripts allow-same-origin allow-presentation allow-forms"':""}></iframe>`;
 }
-function winOpen(u){
- const w=window.open(u,"lumio_player","popup=yes,width="+Math.min(1200,screen.availWidth-80)+",height="+Math.min(720,screen.availHeight-120));
- if(!w)toast("Autorise les fenêtres pour ce site, puis réessaie");else w.focus();
+function brPlay(u){
+ $("#browser").classList.add("on");
+ const i=BT.findIndex(t=>t.play);
+ if(i<0){brCreate(u);BT[BI].play=true}else{BI=i;brNavigate(u)}
+ brSync();
 }
-function openV(id,epI,srcI){
+function brSync(){const n=$("#brnext"),c=cur&&lib.find(x=>x.id===cur.id);if(n)n.style.display=(BT[BI]&&BT[BI].play&&c&&c.eps&&cur.epI<c.eps.length-1)?"":"none"}
+function openV(id,epI,srcI,go){
  const v=lib.find(x=>x.id===id);if(!v)return;
  const pref=LS.g("lumio_pref","");
  const ps=a=>a.sort((x,y)=>(x.h+x.l).localeCompare(y.h+y.l));
@@ -571,18 +603,18 @@ function openV(id,epI,srcI){
   `<div class="wlist">${v.eps.map((e,i)=>e.s===ep.s?`<button class="wrow ${i===epI?"on":""} ${(SEEN[id]||[]).includes(e.k)&&i!==epI?"seen":""}" data-ep="${i}" data-id="${id}"><i>${e.e}</i><span>${e.n}</span><small>${(SEEN[id]||[]).includes(e.k)&&i!==epI?ic("check"):e.srcs.length+" lecteur"+(e.srcs.length>1?"s":"")}</small></button>`:"").join("")}</div>`;
  }
  const win=WIN&&sr&&sr.url&&!/\.(mp4|webm|m3u8)(\?|$)/i.test(sr.url);
- if(win)winOpen(sr.url);
+ if(win&&go)brPlay(sr.url);
  const hasP=v.eps&&epI>0,hasN=v.eps&&epI<v.eps.length-1;
  const g=genresOf(v).slice(0,4).map(x=>FR[x]||x),d=descOf(v);
  $("#watch").innerHTML=`<div class="wh"><button class="wb" data-close title="Retour">${ic("back")}</button>
   <div class="wt"><b>${v.t}</b><span>${label||v.type} · ${mode==="d"&&!APP?"direct, sans proxy":"protégé"}</span></div><div class="sp"></div>
 </div>
  <div class="wm"><div class="wl">
-  <div class="wp">${win?`<div class="ph"><div><b>Lecture dans la fenêtre</b><p style="margin:8px 0 16px;font-size:14px">Sans pub : la vidéo est ouverte seule, comme quand tu colles le lien.</p><button class="btn p" data-winopen>${ic("play")} Rouvrir la fenêtre</button></div></div>`:player(sr&&sr.url,mode)}${mode==="b"&&sr&&sr.url?`<div class="shield" data-shield><div class="sh-b">${ic("play")}</div><span>Clique ici pour afficher le lecteur</span></div>`:""}</div>
+  <div class="wp">${win?`<div class="ph"><div><b>Lecture sans pub</b><p style="margin:8px 0 16px;font-size:14px">La vidéo s'ouvre en grand dans le navigateur de Lumio. Ferme-le avec × pour revenir à la liste.</p><button class="btn p" data-winopen>${ic("play")} Lire</button></div></div>`:player(sr&&sr.url,mode)}${mode==="b"&&sr&&sr.url?`<div class="shield" data-shield><div class="sh-b">${ic("play")}</div><span>Clique ici pour afficher le lecteur</span></div>`:""}</div>
   <div class="wc">
    ${srcs.length>1?'<span class="lab2">Lecteur</span>':""}${srcs.map((s,i)=>{const n=pname(s.h),x=(s.l||"").split(" · ").filter(y=>y&&norm(y)!==norm(n)).join(" · ");return `<button class="${i===srcI?"on":""}" data-src="${i}" data-h="${s.h}">${n}${x?`<small>${x}</small>`:""}</button>`}).join("")}
   </div>
-  <div class="wc nv">${hasP?`<button data-ep="${epI-1}" data-id="${id}">${ic("left")} Précédent</button>`:""}${hasN?`<button class="nx" data-ep="${epI+1}" data-id="${id}">Épisode suivant ${ic("right")}</button>`:""}<div class="sp"></div>${!APP&&sr&&sr.url&&!/\.(mp4|webm|m3u8)(\?|$)/i.test(sr.url)?`<button data-compat="${sr.h}">${mode==="d"?"Bloquer les pubs":"Ça ne marche pas ? Lecteur direct"}</button>`:""}${sr&&sr.url&&!/\.(mp4|webm|m3u8)(\?|$)/i.test(sr.url)?`<button data-win class="${win?"on":""}">${win?"Revenir au lecteur intégré":"Lire sans pub (fenêtre)"}</button>`:""}${sr?`<a href="${sr.url}" target="_blank" rel="noopener noreferrer">Ouvrir à part</a>`:""}</div>
+  <div class="wc nv">${hasP?`<button data-ep="${epI-1}" data-id="${id}">${ic("left")} Précédent</button>`:""}${hasN?`<button class="nx" data-ep="${epI+1}" data-id="${id}">Épisode suivant ${ic("right")}</button>`:""}<div class="sp"></div>${!APP&&sr&&sr.url&&!/\.(mp4|webm|m3u8)(\?|$)/i.test(sr.url)?`<button data-compat="${sr.h}">${mode==="d"?"Bloquer les pubs":"Ça ne marche pas ? Lecteur direct"}</button>`:""}${sr&&sr.url&&!/\.(mp4|webm|m3u8)(\?|$)/i.test(sr.url)?`<button data-win class="${win?"on":""}">${win?"Revenir au lecteur intégré":"Lire sans pub"}</button>`:""}${sr?`<a href="${sr.url}" target="_blank" rel="noopener noreferrer">Ouvrir à part</a>`:""}</div>
   <div class="wi"><h4>${v.t}</h4><div class="chips">${[v.type,...g].map(c=>`<span class="chip">${c}</span>`).join("")}</div>${d?`<p>${d}</p>`:""}</div>
  </div><aside class="wr">${side}</aside></div>`;
  $("#watch").classList.add("on");document.body.style.overflow="hidden";
@@ -640,11 +672,52 @@ document.addEventListener("visibilitychange",()=>{
 addEventListener("message",e=>{const d=e.data,pf=$("#pf");if(!d||!pf||e.source!==pf.contentWindow)return;
  if(d.lumioPop)openPop(d.lumioPop);
  if(d.lumioP){PX=true;const sp=$(".wt span");if(sp&&!/proxy/.test(sp.textContent))sp.textContent+=" · proxy v"+d.lumioP}});
+
+/* NAVIGATEUR multi-onglets (dans les limites des iframes web) */
+let BT=[],BI=0;
+function brCreate(u=""){
+ const t={title:"Nouvel onglet",url:u,history:[],pos:-1,frame:null};
+ BT.push(t);BI=BT.length-1;brDraw();if(u)brNavigate(u);else{$("#brurl").value="";$("#brview").innerHTML=""}
+}
+function brDraw(){
+ $("#brtabs").innerHTML=BT.map((t,i)=>`<div class="br-tab ${i===BI?"on":""}" data-btab="${i}"><span>${t.title||hostOf(t.url)||"Nouvel onglet"}</span><button data-bclose="${i}">×</button></div>`).join("")+`<button id="brtabadd" title="Nouvel onglet">＋</button>`;
+ const t=BT[BI];$("#brurl").value=t?t.url:"";
+ $("#brview").innerHTML="";if(t&&t.frame)$("#brview").appendChild(t.frame);
+}
+function brNormalize(v){
+ v=v.trim();if(!v)return "";
+ if(/^https?:\/\//i.test(v))return v;
+ if(/^[\w.-]+\.[a-z]{2,}(\/.*)?$/i.test(v)&&!v.includes(" "))return "https://"+v;
+ return "https://www.google.com/search?q="+encodeURIComponent(v);
+}
+function brNavigate(raw,push=true){
+ const t=BT[BI];if(!t)return;const u=brNormalize(raw);if(!u)return;
+ if(push){t.history=t.history.slice(0,t.pos+1);t.history.push(u);t.pos=t.history.length-1}
+ t.url=u;t.title=hostOf(u);
+ if(!t.frame){t.frame=document.createElement("iframe");t.frame.setAttribute("allow","fullscreen; autoplay; clipboard-read; clipboard-write");t.frame.referrerPolicy="strict-origin-when-cross-origin"}
+ t.frame.src=u;brDraw();
+}
+$("#brgo").onclick=()=>brNavigate($("#brurl").value);
+$("#brvidmoly").onclick=()=>brNavigate("https://vidmoly.live/embed-itk2y2knpct7.html");
+$("#brurl").addEventListener("keydown",e=>{if(e.key==="Enter")brNavigate(e.target.value)});
+$("#brnew").onclick=()=>brCreate();
+$("#brhome").onclick=()=>{ $("#browser").classList.remove("on");setF("all") };
+$("#brclose").onclick=()=>{BT.filter(t=>t.play).forEach(t=>{if(t.frame)t.frame.src="about:blank"});$("#browser").classList.remove("on")};
+$("#brnext").onclick=()=>{const c=lib.find(x=>x.id===cur.id);if(c&&c.eps&&cur.epI<c.eps.length-1)openV(cur.id,cur.epI+1,undefined,true)};
+$("#brreload").onclick=()=>{const t=BT[BI];if(t&&t.frame)t.frame.src=t.url};
+$("#brback").onclick=()=>{const t=BT[BI];if(t&&t.pos>0){t.pos--;t.url=t.history[t.pos];t.frame.src=t.url;brDraw()}};
+$("#brforward").onclick=()=>{const t=BT[BI];if(t&&t.pos<t.history.length-1){t.pos++;t.url=t.history[t.pos];t.frame.src=t.url;brDraw()}};
+$("#brtabs").addEventListener("click",e=>{
+ const c=e.target.closest("[data-bclose]");if(c){const i=+c.dataset.bclose;BT.splice(i,1);if(!BT.length)brCreate();else{BI=Math.max(0,Math.min(BI,BT.length-1));brDraw()}return}
+ const tab=e.target.closest("[data-btab]");if(tab){BI=+tab.dataset.btab;brDraw();return}
+ if(e.target.id==="brtabadd")brCreate();
+});
+
 /* EVENTS */
 function setF(f){filter=f;query="";cat=null;lim=60;$("#q").value="";$$(".links a,.tabs a").forEach(x=>x.classList.toggle("on",x.dataset.f===f));render();scrollTo({top:0})}
 document.addEventListener("click",e=>{
  const t=e.target;
- if(t.closest("[data-winopen]")){const v=lib.find(x=>x.id===cur.id),e=v.eps?v.eps[cur.epI]:null,ss=e?e.srcs:v.srcs;winOpen((ss[cur.srcI]||ss[0]).url);return}
+ if(t.closest("[data-winopen]")){const v=lib.find(x=>x.id===cur.id),e=v.eps?v.eps[cur.epI]:null,ss=e?e.srcs:v.srcs;brPlay((ss[cur.srcI]||ss[0]).url);return}
  if(t.closest("[data-win]")){WIN=!WIN;LS.s("lumio_win",WIN);openV(cur.id,cur.epI,cur.srcI);return}
  const px=t.closest("[data-px]");if(px){closeTab(+px.dataset.px);return}
  const pt=t.closest("[data-pt]");if(pt){TAB=+pt.dataset.pt;drawPop();return}
@@ -660,7 +733,7 @@ document.addEventListener("click",e=>{
  
  const sr=t.closest("[data-src]");if(sr){LS.s("lumio_pref",sr.dataset.h);openV(cur.id,cur.epI,+sr.dataset.src);return}
  const se=t.closest("[data-seas]");if(se){const v=lib.find(x=>x.id===se.dataset.id);const i=v.eps.findIndex(x=>x.s===+se.dataset.seas);openV(v.id,i);return}
- const ep=t.closest("[data-ep]");if(ep){openV(ep.dataset.id,+ep.dataset.ep);return}
+ const ep=t.closest("[data-ep]");if(ep){openV(ep.dataset.id,+ep.dataset.ep,undefined,true);return}
  const o=t.closest("[data-open]");if(o){openV(o.dataset.open);return}
  if(t.closest("[data-close]")||t.id==="ov"){closeM();return}
  const cd=t.closest(".card");if(cd){openV(cd.dataset.id);return}
@@ -673,9 +746,10 @@ document.addEventListener("click",e=>{
  const n=t.closest(".links a,.tabs a");if(n){setF(n.dataset.f);return}
  const go=t.closest("[data-go]");if(go){setF(go.dataset.go)}
 });
+$("#openBrowser").onclick=()=>{$("#browser").classList.add("on");if(!BT.length)brCreate()};
 $("#q").oninput=ev=>{query=ev.target.value.trim();cat=null;lim=60;render()};
 addEventListener("keydown",ev=>{if(ev.key==="Escape")closeM();
- if(cur&&$("#watch").classList.contains("on")&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){const v=lib.find(x=>x.id===cur.id);if(v&&v.eps){if(ev.key==="ArrowRight"&&cur.epI<v.eps.length-1)openV(cur.id,cur.epI+1);if(ev.key==="ArrowLeft"&&cur.epI>0)openV(cur.id,cur.epI-1)}}});
+ if(cur&&$("#watch").classList.contains("on")&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){const v=lib.find(x=>x.id===cur.id);if(v&&v.eps){if(ev.key==="ArrowRight"&&cur.epI<v.eps.length-1)openV(cur.id,cur.epI+1,undefined,true);if(ev.key==="ArrowLeft"&&cur.epI>0)openV(cur.id,cur.epI-1,undefined,true)}}});
 addEventListener("scroll",()=>$("#nav").classList.toggle("solid",scrollY>40));
 save();render();hero();auto();
 async function liensAuto(){
